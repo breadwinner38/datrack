@@ -1,0 +1,196 @@
+--!optimization 2
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Sploiter13/severefuncs/refs/heads/main/merge.lua"))();
+
+--!strict
+local Added = {}
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local BotsFolder = Workspace:FindFirstChild("Bots")
+
+-- Wait for folder
+if not BotsFolder then
+    warn("Waiting for Workspace.Bots...")
+    repeat task.wait(1) BotsFolder = Workspace:FindFirstChild("Bots") until BotsFolder
+end
+
+local function GetBodyParts(Model)
+    -- R6 & R15 Compatibility
+    local Head = Model:FindFirstChild("Head")
+    local Torso = Model:FindFirstChild("UpperTorso") or Model:FindFirstChild("Torso")
+    local Root = Model:FindFirstChild("HumanoidRootPart") or Model:FindFirstChild("Root") or Torso
+
+    local L_Arm = Model:FindFirstChild("Left Arm")
+    local R_Arm = Model:FindFirstChild("Right Arm")
+    local L_Leg = Model:FindFirstChild("Left Leg")
+    local R_Leg = Model:FindFirstChild("Right Leg")
+
+    return {
+        Head = Head,
+        HumanoidRootPart = Root,
+        
+        -- Torso
+        UpperTorso = Torso,
+        LowerTorso = Model:FindFirstChild("LowerTorso") or Torso,
+
+        -- Left Arm
+        LeftUpperArm = Model:FindFirstChild("LeftUpperArm") or L_Arm,
+        LeftLowerArm = Model:FindFirstChild("LeftLowerArm") or L_Arm,
+        LeftHand = Model:FindFirstChild("LeftHand") or L_Arm,
+
+        -- Right Arm
+        RightUpperArm = Model:FindFirstChild("RightUpperArm") or R_Arm,
+        RightLowerArm = Model:FindFirstChild("RightLowerArm") or R_Arm,
+        RightHand = Model:FindFirstChild("RightHand") or R_Arm,
+
+        -- Left Leg
+        LeftUpperLeg = Model:FindFirstChild("LeftUpperLeg") or L_Leg,
+        LeftLowerLeg = Model:FindFirstChild("LeftLowerLeg") or L_Leg,
+        LeftFoot = Model:FindFirstChild("LeftFoot") or L_Leg,
+
+        -- Right Leg
+        RightUpperLeg = Model:FindFirstChild("RightUpperLeg") or R_Leg,
+        RightLowerLeg = Model:FindFirstChild("RightLowerLeg") or R_Leg,
+        RightFoot = Model:FindFirstChild("RightFoot"),
+    }
+end
+
+local function BotData(Model, Parts)
+    local Hum = Model:FindFirstChild("Humanoid")
+    local Health = Hum and Hum.Health or 100
+    local MaxHealth = Hum and Hum.MaxHealth or 100
+
+    local Data = {
+        Username = Model.Name,
+        Displayname = Model.Name,
+        Userid = math.random(1000000, 9999999), 
+        Character = Model,
+        PrimaryPart = Parts.Head,
+        Humanoid = Parts.Head,
+        
+        Head = Parts.Head,
+        Torso = Parts.UpperTorso,
+        UpperTorso = Parts.UpperTorso,
+        LowerTorso = Parts.LowerTorso,
+        HumanoidRootPart = Parts.HumanoidRootPart,
+        
+        LeftArm = Parts.LeftUpperArm, LeftLeg = Parts.LeftUpperLeg,
+        RightArm = Parts.RightUpperArm, RightLeg = Parts.RightUpperLeg,
+        
+        LeftUpperArm = Parts.LeftUpperArm, LeftLowerArm = Parts.LeftLowerArm, LeftHand = Parts.LeftHand,
+        RightUpperArm = Parts.RightUpperArm, RightLowerArm = Parts.RightLowerArm, RightHand = Parts.RightHand,
+        LeftUpperLeg = Parts.LeftUpperLeg, LeftLowerLeg = Parts.LeftLowerLeg, LeftFoot = Parts.LeftFoot,
+        RightUpperLeg = Parts.RightUpperLeg, RightLowerLeg = Parts.RightLowerLeg, RightFoot = Parts.RightFoot,
+        
+        BodyHeightScale = 1,
+        RigType = 1,
+        Toolname = "Bot",
+        Teamname = "Enemies", 
+        
+        Whitelisted = false,
+        Archenemies = false, 
+        
+        Aimbot_Part = Parts.Head,
+        Aimbot_TP_Part = Parts.Head,
+        Triggerbot_Part = Parts.Head,
+        
+        Health = Health,
+        MaxHealth = MaxHealth,
+        
+        body_parts_data = {
+            { name = "LowerTorso", part = Parts.LowerTorso },
+            { name = "LeftUpperLeg", part = Parts.LeftUpperLeg }, { name = "LeftLowerLeg", part = Parts.LeftLowerLeg },
+            { name = "RightUpperLeg", part = Parts.RightUpperLeg }, { name = "RightLowerLeg", part = Parts.RightLowerLeg },
+            { name = "LeftUpperArm", part = Parts.LeftUpperArm }, { name = "LeftLowerArm", part = Parts.LeftLowerArm },
+            { name = "RightUpperArm", part = Parts.RightUpperArm }, { name = "RightLowerArm", part = Parts.RightLowerArm },
+        },
+        full_body_data = {
+            { name = "Head", part = Parts.Head },
+            { name = "UpperTorso", part = Parts.UpperTorso },
+            { name = "LowerTorso", part = Parts.LowerTorso },
+            { name = "HumanoidRootPart", part = Parts.HumanoidRootPart },
+            { name = "LeftUpperArm", part = Parts.LeftUpperArm }, { name = "LeftLowerArm", part = Parts.LeftLowerArm }, { name = "LeftHand", part = Parts.LeftHand },
+            { name = "RightUpperArm", part = Parts.RightUpperArm }, { name = "RightLowerArm", part = Parts.RightLowerArm }, { name = "RightHand", part = Parts.RightHand },
+            { name = "LeftUpperLeg", part = Parts.LeftUpperLeg }, { name = "LeftLowerLeg", part = Parts.LeftLowerLeg }, { name = "LeftFoot", part = Parts.LeftFoot },
+            { name = "RightUpperLeg", part = Parts.RightUpperLeg }, { name = "RightLowerLeg", part = Parts.RightLowerLeg }, { name = "RightFoot", part = Parts.RightFoot },
+        }
+    }
+
+    return tostring(Model), Data
+end
+
+local function Update()
+    local Seen = {}
+    if not BotsFolder then return end
+
+    -- Use GetChildren to find direct bots
+    for _, Object in ipairs(BotsFolder:GetChildren()) do
+        pcall(function()
+            if not Object or not Object:IsA("Model") then return end
+            if Object.Name == LocalPlayer.Name then return end
+
+            local Key = tostring(Object)
+            local Parts = GetBodyParts(Object)
+
+            -- Ensure valid target
+            if Parts.Head and Parts.UpperTorso then
+                if not Added[Key] then
+                    local success2, ID, Data = pcall(function()
+                        return BotData(Object, Parts)
+                    end)
+                    
+                    if success2 and ID and Data then
+                        local success3, result = pcall(function()
+                            return add_model_data(Data, ID)
+                        end)
+                        if success3 and result then
+                            Added[ID] = Object
+                        end
+                    end
+                end
+                Seen[Key] = true
+            end
+        end)
+    end
+
+    for Key, Model in pairs(Added) do
+        pcall(function()
+            if not Model or not Model.Parent or not Seen[Key] then
+                pcall(function() remove_model_data(Key) end)
+                Added[Key] = nil
+            end
+        end)
+    end
+end
+
+local function LocalPlayerData()
+    local Camera = Workspace.CurrentCamera
+    if not Camera then return end
+
+    local LocalData = {
+        LocalPlayer = Camera,
+        Character = Camera,
+        Username = LocalPlayer.Name,
+        Displayname = LocalPlayer.DisplayName,
+        Userid = LocalPlayer.UserId,
+        Team = Camera, -- Needs Userdata (Camera or Player instance)
+        Tool = Camera,
+        Humanoid = Camera,
+        Health = 100,
+        MaxHealth = 100,
+        RigType = 1,
+        Head = Camera,
+        RootPart = Camera,
+        LeftFoot = Camera,
+        LowerTorso = Camera,
+    }
+    override_local_data(LocalData)
+end
+
+task.spawn(function()
+    while true do
+        task.wait(1/60)
+        Update()
+        pcall(LocalPlayerData)
+    end
+end)
